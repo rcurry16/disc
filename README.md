@@ -20,6 +20,8 @@ It picks a perfect move in 92.0% of 76,145 solved positions it never trained on.
 
 [Read how it was built](https://ryancurry.ca/disc/how/).
 
+The code is on [GitHub](https://github.com/rcurry16/disc). The weights are also on [Hugging Face](https://huggingface.co/ryanc016/disc).
+
 It was trained from scratch on a MacBook Air (M5, 16 GB) in about 2 hours, on positions scored by a perfect solver from the public [Parsenal/c4_v2](https://huggingface.co/datasets/Parsenal/c4_v2) dataset.
 
 ![Disc, in coral, beating me in 18 moves](assets/hero.gif)
