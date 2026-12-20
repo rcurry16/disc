@@ -1,0 +1,26 @@
+[project]
+name = "connect-four"
+version = "0.1.0"
+description = "Disc, a small transformer that plays Connect Four without search"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "pyarrow>=26.0.1",
+    "safetensors>=0.8.0",
+    "torch",
+]
+
+[dependency-groups]
+dev = ["pyright", "pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.pyright]
+include = ["."]
+exclude = [".venv"]
+venvPath = "."
+venv = ".venv"

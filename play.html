@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Four against a tiny transformer</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem; color: #1b1b1b; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 0; }
+  #layout { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+  #game { flex: 1 1 26rem; max-width: 34rem; }
+  #side { flex: 0 1 12rem; }
+  #area { display: grid; grid-template-columns: 1.5rem 1fr; }
+  #area > * { grid-column: 2; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; }
+  #bars, #labels, #files { padding: 0 0.4rem; }
+  #bars { height: 6rem; align-items: end; margin-top: 0.5rem; }
+  .bar { background: #b9c4d0; border-radius: 3px 3px 0 0; min-height: 1px; }
+  .bar.chosen { background: #1d70b8; }
+  #labels { font-size: 0.8rem; text-align: center; margin-bottom: 0.4rem; min-height: 1rem; }
+  #area > #ranks { grid-column: 1; display: grid; grid-template-rows: repeat(6, 1fr); gap: 0.4rem; padding: 0.4rem 0; align-items: center; font-weight: 600; }
+  #files { text-align: center; font-weight: 600; margin-top: 0.3rem; }
+  #board { background: #1d3557; padding: 0.4rem; border-radius: 8px; }
+  .cell { aspect-ratio: 1; border-radius: 50%; background: #f3f2f1; border: 0; padding: 0; }
+  .cell.open { cursor: pointer; }
+  .cell.you { background: #d4351c; }
+  .cell.model { background: #ffdd00; }
+  .cell.last { outline: 3px solid #ffffff; outline-offset: -6px; }
+  button.new { font-size: 1rem; padding: 0.5rem 0.8rem; margin: 1rem 0.5rem 0 0; }
+  .dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; vertical-align: middle; }
+  .dot.you { background: #d4351c; }
+  .dot.model { background: #ffdd00; }
+  #history { padding-left: 1.6rem; margin: 0; line-height: 1.7; }
+  #history small { color: #505a5f; }
+</style>
+</head>
+<body>
+<h1>Connect Four against a tiny transformer</h1>
+<p><span class="dot you"></span> You &nbsp; <span class="dot model"></span> The model</p>
+<p id="playing"></p>
+<div id="layout">
+  <div id="game">
+    <p id="status" aria-live="polite"></p>
+    <p id="thought"></p>
+    <div id="area">
+      <div id="bars" class="grid"></div>
+      <div id="labels" class="grid"></div>
+      <div id="ranks"></div>
+      <div id="board" class="grid"></div>
+      <div id="files" class="grid"></div>
+    </div>
+    <p id="end"></p>
+    <button class="new" id="first">New game, I go first</button>
+    <button class="new" id="second">New game, the model goes first</button>
+  </div>
+  <div id="side">
+    <h2>Moves in this game</h2>
+    <ol id="history"></ol>
+    <p id="empty">No moves yet.</p>
+  </div>
+</div>
+<script>
+const ROWS = 6, COLUMNS = 7, FILES = "ABCDEFG";
+// chances[i] is the probability the model gave move i, or null for your moves.
+let moves = [], chances = [], human = 0, state = null, thought = null, busy = false, model = null;
+
+const percent = (p) => (p * 100).toFixed(p < 0.1 ? 1 : 0) + "%";
+const heights = () => moves.reduce((h, c) => (h[c]++, h), Array(COLUMNS).fill(0));
+// Squares are named like a chessboard: column letter, then row number from the bottom.
+const squares = () => { const h = Array(COLUMNS).fill(0); return moves.map((c) => FILES[c] + ++h[c]); };
+
+async function think() {
+  const reply = await fetch("/think", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ moves, model }),
+  });
+  if (!reply.ok) throw new Error(await reply.text());
+  return reply.json();
+}
+
+function fill(id, count, make) {
+  const parent = document.getElementById(id);
+  parent.replaceChildren();
+  for (let i = 0; i < count; i++) parent.append(make(i));
+  return parent;
+}
+
+function text(tag, content, className) {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+function draw() {
+  const names = squares();
+  const cells = Array(ROWS * COLUMNS).fill(null);
+  const height = Array(COLUMNS).fill(0);
+  let last = -1;
+  moves.forEach((column, i) => {
+    last = height[column]++ * COLUMNS + column;
+    cells[last] = i % 2 === human ? "you" : "model";
+  });
+  const myTurn = state && !state.over && moves.length % 2 === human && !busy;
+  fill("board", ROWS * COLUMNS, (i) => {
+    const row = ROWS - 1 - Math.floor(i / COLUMNS), column = i % COLUMNS, square = row * COLUMNS + column;
+    const cell = document.createElement("button");
+    const open = myTurn && height[column] < ROWS;
+    cell.className = "cell " + (cells[square] || "") + (open ? " open" : "") + (square === last ? " last" : "");
+    cell.setAttribute("aria-label", FILES[column] + (row + 1) + (cells[square] ? ", " + cells[square] : ", empty"));
+    cell.disabled = !open;
+    cell.onclick = () => play(column);
+    return cell;
+  });
+  fill("ranks", ROWS, (i) => text("div", ROWS - i));
+  fill("files", COLUMNS, (i) => text("div", FILES[i]));
+  fill("bars", COLUMNS, (column) => {
+    const bar = text("div", "", "bar" + (thought && thought.choice === column ? " chosen" : ""));
+    bar.style.height = thought ? thought.columns[column] * 100 + "%" : "0";
+    return bar;
+  });
+  fill("labels", COLUMNS, (column) => text("div", thought ? percent(thought.columns[column]) : ""));
+  const modelMoves = moves.map((_, i) => i).filter((i) => i % 2 !== human);
+  document.getElementById("thought").textContent = thought && modelMoves.length
+    ? "The model's probabilities for its last move. It played " + names[modelMoves.at(-1)] + "."
+    : "The model's probabilities for its move will show here.";
+  let status = "";
+  if (!state) status = "Starting.";
+  else if (state.over) status = state.winner === null ? "Draw." : state.winner === human ? "You win." : "The model wins.";
+  else status = moves.length % 2 === human ? "Your move. Click a column." : "The model is thinking.";
+  document.getElementById("status").textContent = status;
+  document.getElementById("end").textContent = state
+    ? "The model gives \"game over\" " + percent(state.end) + " after this move."
+    : "";
+  fill("history", moves.length, (i) => {
+    const mine = i % 2 === human;
+    const item = document.createElement("li");
+    item.append(text("span", "", "dot " + (mine ? "you" : "model")), " " + (mine ? "You" : "Model") + " " + names[i]);
+    if (chances[i] !== null) item.append(" ", text("small", "(" + percent(chances[i]) + ")"));
+    return item;
+  });
+  document.getElementById("empty").hidden = moves.length > 0;
+}
+
+async function settle() {
+  busy = true;
+  state = await think();
+  draw();
+  if (!state.over && moves.length % 2 !== human) {
+    thought = state;
+    draw();
+    await new Promise((done) => setTimeout(done, 600));
+    moves.push(state.choice);
+    chances.push(state.columns[state.choice]);
+    state = await think();
+  }
+  busy = false;
+  draw();
+}
+
+function play(column) {
+  if (busy || !state || state.over || moves.length % 2 !== human || heights()[column] >= ROWS) return;
+  moves.push(column);
+  chances.push(null);
+  settle();
+}
+
+function newGame(player) {
+  if (busy) return;
+  moves = [];
+  chances = [];
+  human = player;
+  state = thought = null;
+  settle();
+}
+
+// The server offers one model. Name it, then start a game against it.
+async function start() {
+  const [best] = await (await fetch("/models")).json();
+  model = best.id;
+  document.getElementById("playing").textContent =
+    "Model: " + best.name + " (" + best.parameters.toLocaleString("en-GB") + " parameters).";
+  newGame(0);
+}
+
+document.getElementById("first").onclick = () => newGame(0);
+document.getElementById("second").onclick = () => newGame(1);
+start();
+</script>
+</body>
+</html>

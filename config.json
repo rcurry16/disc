@@ -1,0 +1,8 @@
+{
+  "model": "Disc",
+  "architecture": "BoardModel",
+  "blocks": 4,
+  "width": 128,
+  "heads": 4,
+  "parameters": 798856
+}
