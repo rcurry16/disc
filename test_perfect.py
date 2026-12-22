@@ -43,10 +43,8 @@ def test_column_scores_match_known_answers(moves: str, scores: dict[int, int]) -
 
 def test_column_scores_see_a_win_in_one_move_and_a_win_that_must_be_blocked() -> None:
     # Each player has three up. The most a win can score is 18: the winner has 18 pieces left.
-    scores = column_scores(play("010101"))
-    assert scores.pop(0) == 18
-    assert scores.pop(1) > -18
-    assert scores == {c: -18 for c in range(2, 7)}
+    scores = {0: 18, 1: -3, 2: -18, 3: -18, 4: -18, 5: -18, 6: -18}
+    assert column_scores(play("010101")) == scores
 
 
 def test_column_scores_agree_with_a_search_to_the_end_of_the_game() -> None:
