@@ -49,6 +49,22 @@ The same training was run three times from different random starts, called seeds
 
 A random legal move is perfect in 42.2% of the test positions. When the 6-move search plays a copy of itself, the side moving first wins 38.6% of 500 games, the side moving second wins 42.6%, and 18.8% are draws.
 
+### Against a perfect player
+
+Disc played 1,000 games against a player that never makes a mistake. Each game starts from an opening of 8 random pieces that Disc can still win or draw. Disc keeps the result if it wins a won opening or draws a drawn one. One wrong move is enough to lose it.
+
+Disc keeps the result in 42.6% of the games. The 6-move search, in Disc's place in the same games, keeps it in 3.3%.
+
+| Opening | Moves next | Disc won, drew, lost | Disc keeps the result | The 6-move search keeps it |
+| --- | --- | --- | --- | --- |
+| Won for Disc | Disc | 148, 22, 80 | 59.2% | 7.6% |
+| Won for Disc | The perfect player | 103, 57, 90 | 41.2% | 3.2% |
+| Drawn | Disc | 0, 74, 176 | 29.6% | 0.4% |
+| Drawn | The perfect player | 0, 101, 149 | 40.4% | 2.0% |
+| All 1,000 games | | 251, 254, 495 | 42.6% | 3.3% |
+
+Each group has 250 games by choice. Random openings would give a different mix, so the overall figure is not what Disc would score on them. The two drawn groups use the same 250 openings, once from each side. None of the openings, or their mirror images, are in the training positions.
+
 ### How it got there
 
 The main steps, in order. The numbers are from the first training seed of each setting. Only the last row can be rerun from this repository. The earlier rows are from experiments whose code is not included.
@@ -71,7 +87,7 @@ The released weights are the second seed of the last row. Width 128 has twice th
 
 - It is not a perfect player. About 1 move in 12 is not the solver's best, and it still misses a win in one move about 1 time in 50.
 - The 6-move search is a weak opponent. Early in a game it finds nothing and picks among equal moves at random.
-- It has not played a perfect player. A perfect player moving first always wins, so the fair test needs varied openings. That is not built.
+- Against a perfect player, it throws away a won or drawn opening in more than half of the games.
 - The test positions come from the same dataset as the training positions. They are not in the training set, but they are the same kind of position.
 - There is no comparison table. The dataset's author has published [c4-33m](https://huggingface.co/Parsenal/c4-33m), a 33M-parameter Connect Four transformer, and [granite-4-in-a-row](https://huggingface.co/Parsenal/granite-4-in-a-row), a 350M-parameter language model trained on the same data. Neither card reports a score against the solver. Disc is about 40 times smaller than c4-33m.
 - The test positions are near neighbours of training positions. The dataset shuffles positions from the same games before it splits them. On a separate set, late positions from my own generated games, Disc picks the best column in 86.8%.
@@ -126,13 +142,19 @@ Requires [uv](https://docs.astral.sh/uv/). Training uses the Apple GPU when ther
     uv run play.py                # play Disc in the browser
     uv run train.py 3 4 out.pt    # train it again, about 2 hours: seed 3, 4 CPU threads, saved to out.pt and out.safetensors
     uv run grade.py               # grade the saved model. Name another weights file to grade that one
+    uv run benchmark.py           # play the 1,000 games against the perfect player. Name another weights file to test that one
+    uv run benchmark.py search    # the same games, with the 6-move search in Disc's place
+    uv run perfect.py             # compare the perfect player's scores with the solver's labels, on 5,000 test positions
+    uv run openings.py check      # check the saved openings. With no argument, it makes the list again
     ./check.sh                    # ruff, pyright and the tests
 
 `train.py` prints its result and saves it in `results/board-solver-wide-long-seed<seed>.json`. It saves the model twice: in the `.pt` file you name, and next to it in the safetensors format. It stops before training if the results file or either model file already exists. It also stops if the folder to save the model in does not exist, or the file name does not end in `.pt`.
 
 The example uses seed 3 because results for earlier seeds are already saved, so those seeds would stop.
 
-The solved positions are not in this repository. `grade.py` downloads the test positions (7 MB) from Parsenal/c4_v2 the first time it runs, and `train.py` downloads the training positions (177 MB). Each file is checked against the copy Disc was trained on.
+The solved positions are not in this repository. `grade.py` downloads the test positions (7 MB) from Parsenal/c4_v2 the first time it runs, and `train.py` downloads the training positions (177 MB). `perfect.py` needs the test positions too, and `openings.py` needs the training positions. Each file is checked against the copy Disc was trained on.
+
+`benchmark.py` prints its results. Mine are saved in `results/perfect-player-disc.json` and `results/perfect-player-search.json`. Disc's 1,000 games took about 4 minutes on all 10 cores of the MacBook Air. The openings are in `openings.json`.
 
 ## How this was made
 
@@ -140,7 +162,7 @@ Claude wrote all of the code. I chose the aim and the limits, ran every training
 
 ## Thanks
 
-Deven Joshi for pawn and its write-up. Parsenal for the solved positions. Christophe Steininger for the [solver](https://github.com/ChristopheSteininger/c4) that scored them. Claude for the code and the lessons.
+Deven Joshi for pawn and its write-up. Parsenal for the solved positions. Christophe Steininger for the [solver](https://github.com/ChristopheSteininger/c4) that scored them. Pascal Pons for [the write-up](http://blog.gamesolver.org/) of the method that the perfect player follows. Claude for the code and the lessons.
 
 ## Licence
 
