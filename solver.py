@@ -120,7 +120,9 @@ def without(positions: Positions, boards: torch.Tensor) -> Positions:
     left_out = {
         board.tobytes() for board in torch.cat([boards, mirror(boards)]).to(torch.int8).numpy()
     }
-    kept = torch.tensor([board.tobytes() not in left_out for board in positions.squares.numpy()])
+    kept = torch.tensor(
+        [board.tobytes() not in left_out for board in positions.squares.numpy()], dtype=torch.bool
+    )
     return Positions(positions.squares[kept], positions.scores[kept])
 
 

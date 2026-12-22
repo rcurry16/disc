@@ -21,6 +21,13 @@ def test_play_game_gives_the_first_move_to_the_first_player() -> None:
     assert play_game(random.Random(0), column_1, column_0) == [1, 0, 1, 0, 1, 0, 1]
 
 
+def test_play_game_carries_on_from_an_opening() -> None:
+    # After two moves the first player is next. After three, the second player is.
+    assert play_game(random.Random(0), column_0, column_1, [6, 5]) == [6, 5, 0, 1, 0, 1, 0, 1, 0]
+    game = play_game(random.Random(0), column_0, column_1, [6, 5, 6])
+    assert game == [6, 5, 6, 1, 0, 1, 0, 1, 0, 1]
+
+
 def test_match_counts_results_for_the_player_on_each_side() -> None:
     halves = match(column_0, column_1, games=10)
     assert halves == {
