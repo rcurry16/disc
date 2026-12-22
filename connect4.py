@@ -1,7 +1,7 @@
 """Connect Four rules and simple players. A game is stored as its list of column numbers."""
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 ROWS, COLUMNS, CONNECT = 6, 7, 4
 DIRECTIONS = (("across", 0, 1), ("up", 1, 0), ("diagonal", 1, 1), ("diagonal", 1, -1))
@@ -165,14 +165,20 @@ def looks_ahead(depth: int) -> Player:
 
 
 def play_game(
-    rng: random.Random, choose: Player = random_move, second: Player | None = None
+    rng: random.Random,
+    choose: Player = random_move,
+    second: Player | None = None,
+    opening: Sequence[int] = (),
 ) -> list[int]:
     """Play one game. Both players choose their moves the same way, unless second is given.
 
-    If second is given, choose moves first and second moves second.
+    If second is given, choose moves first and second moves second. opening is the moves already
+    played. The game carries on from there, and they are part of the result.
     """
     players = (choose, second or choose)
     board = Board()
+    for column in opening:
+        board.play(column)
     while not board.over:
         board.play(players[len(board.moves) % 2](board, rng))
     return board.moves
