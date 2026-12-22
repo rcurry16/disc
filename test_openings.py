@@ -56,6 +56,10 @@ def test_problems_names_each_broken_rule(moves: str, result: str, problem: str) 
     assert problems(listed, NOTHING) == [f"{moves} {problem}"]
 
 
+def test_problems_can_report_a_list_with_no_good_openings() -> None:
+    assert problems([{"moves": WON[:7], "result": "win"}], NOTHING) == [f"{WON[:7]} has 7 pieces"]
+
+
 def test_problems_finds_a_wrong_result() -> None:
     assert problems([{"moves": WON, "result": "draw"}], NOTHING) == [f"{WON} is a win, not a draw"]
 
