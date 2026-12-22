@@ -38,7 +38,6 @@ def player_named(name: str) -> Player:
         return looks_ahead(DEPTH)
     if name == "perfect":
         return perfect_player
-    torch.set_num_threads(1)  # every process plays its own game
     return model_player(load(name))
 
 
@@ -70,7 +69,8 @@ def play_groups(name: str, openings: list[Opening], workers: int = 1) -> dict[st
     ]
     tasks = [(name, moves, moves_next, seed) for seed, (_, moves, moves_next) in enumerate(games)]
     if workers > 1:
-        with Pool(workers) as pool:
+        # Every process plays its own game, so each needs only one thread.
+        with Pool(workers, initializer=torch.set_num_threads, initargs=(1,)) as pool:
             results = pool.map(_play, tasks, chunksize=1)
     else:
         results = [_play(task) for task in tasks]

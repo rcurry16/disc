@@ -51,7 +51,7 @@ A random legal move is perfect in 42.2% of the test positions. When the 6-move s
 
 ### Against a perfect player
 
-Disc played 1,000 games against a player that never makes a mistake. Each game starts from an opening of 8 random pieces that Disc can still win or draw. Disc keeps the result if it wins a won opening or draws a drawn one. One wrong move is enough to lose it.
+Disc played 1,000 games against a player that never makes a mistake. Each game starts from an opening of 8 random pieces that Disc can still win or draw. Openings where the next player can win at once are left out. Disc keeps the result if it wins a won opening or draws a drawn one. One wrong move is enough to lose it.
 
 Disc keeps the result in 42.6% of the games. The 6-move search, in Disc's place in the same games, keeps it in 3.3%.
 
