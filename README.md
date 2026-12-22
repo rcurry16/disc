@@ -14,7 +14,7 @@ tags:
 
 A 0.8M-parameter transformer that plays Connect Four without search. It makes one forward pass per move, with no lookahead.
 
-It picks a perfect move in 92.0% of 76,145 solved positions it never trained on.
+It picks a perfect move in 92.0% of 76,145 solved positions it never trained on. It wins 96% of games against a 6-move search. Against a perfect player, it holds on to a won or drawn position in 42.6% of games.
 
 [Play against it in your browser](https://ryancurry.ca/disc/). The model runs on your device.
 
@@ -51,7 +51,7 @@ A random legal move is perfect in 42.2% of the test positions. When the 6-move s
 
 ### Against a perfect player
 
-Disc played 1,000 games against a player that never makes a mistake. Each game starts from an opening of 8 random pieces that Disc can still win or draw. Openings where the next player can win at once are left out. Disc keeps the result if it wins a won opening or draws a drawn one. One wrong move is enough to lose it.
+Disc played 1,000 games against a player that never makes a mistake. Each game starts from an opening of 8 random pieces that Disc can still win or draw. Openings where the next player can win at once are left out. Disc keeps the result if it wins a won opening or draws a drawn one. One wrong move is enough to lose it. A weaker opponent often misses that mistake. A perfect player never does.
 
 Disc keeps the result in 42.6% of the games. The 6-move search, in Disc's place in the same games, keeps it in 3.3%.
 
